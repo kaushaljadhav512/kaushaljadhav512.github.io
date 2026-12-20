@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim-to-Real Force-Guided Peg Insertion on a Franka Panda · Kaushal Jadhav</title>
+<meta name="description" content="An RL policy that finds a hole by touch, trained in Isaac Lab and run on a real Franka Panda without fine-tuning. A friction model fitted to the robot raised real-robot success from 62% to 89%.">
+<meta property="og:title" content="Sim-to-Real Force-Guided Peg Insertion on a Franka Panda">
+<meta property="og:description" content="Trained in Isaac Lab, deployed on a Franka Panda without fine-tuning. 720 real-robot trials.">
+<meta property="og:image" content="https://kaushaljadhav512.github.io/assets/franka/hero-trials.jpg">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html">Kaushal Jadhav</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html#projects" aria-current="page">Projects</a>
+      <a href="../index.html#experience">Experience</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle theme"></button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== Hero ===== -->
+  <section class="project-hero">
+    <p class="crumb"><a href="../index.html#projects">← All projects</a></p>
+    <h1>Sim-to-Real Force-Guided Peg Insertion on a Franka Panda</h1>
+    <p class="lede">A reinforcement-learning policy that finds a hole by touch, with no camera and no force sensor. It was trained in Isaac Lab and runs on a real Franka Panda without fine-tuning. A friction model fitted to the robot raised real-robot success from 62% to 89%.</p>
+    <div class="meta">
+      <span><b>Team Bravo</b> · 4 members</span>
+      <span>16-662 Robot Autonomy, Carnegie Mellon</span>
+      <span>Instructor: Prof. Oliver Kroemer</span>
+      <span>Nov – Dec 2026</span>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="#video">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Watch the 2-min video</a>
+      <a class="btn" href="../assets/franka/report.pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Report (PDF)</a>
+      <a class="btn" href="https://github.com/kaushaljadhav512/forge_blocks">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.6 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+    </div>
+    <ul class="tags" aria-label="Topics">
+      <li>Sim-to-real</li><li>Reinforcement learning (PPO)</li><li>Isaac Lab</li><li>Contact-rich manipulation</li>
+      <li>System identification</li><li>Curriculum learning</li><li>Franka Panda</li><li>FrankaPy</li>
+    </ul>
+    <figure>
+      <div class="media">
+        <video data-loop muted playsinline preload="metadata" poster="../assets/franka/hero-trials.jpg" aria-label="Grid of real-robot insertion trials">
+          <source src="../assets/franka/hero-trials.mp4" type="video/mp4">
+        </video>
+      </div>
+      <figcaption>Real-robot trials. Each tile's label shows how far the hole estimate the policy was given was from the true hole.</figcaption>
+    </figure>
+
+    <div class="stats">
+      <div class="stat"><div class="num">89% <small>vs 62%</small></div><div class="lbl">Real-robot insertions under 3 mm of horizontal error, with our friction model vs. FORGE's dead-zone model</div></div>
+      <div class="stat"><div class="num">+18–30 <small>pts</small></div><div class="lbl">Real-robot success in every error band up to 7.5 mm</div></div>
+      <div class="stat"><div class="num">720</div><div class="lbl">Autonomous real-robot trials, 360 per policy, both deployed without fine-tuning</div></div>
+      <div class="stat"><div class="num">20–53%</div><div class="lbl">Lower simulated-vs-real fingertip path error per axis than with no friction model</div></div>
+    </div>
+  </section>
+
+  <!-- ===== 01 Task ===== -->
+  <section class="section" id="task">
+    <div class="section-head"><span class="idx">01</span><h2>The task: find the hole by touch</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>The gripper holds an 8 mm peg above a 3D-printed block with a 9 mm hole. The robot gets only a <em>noisy estimate</em> of where the hole is, off by up to 15 mm. With no camera, it has to press the peg onto the block and slide it until it drops in.</p>
+        <p>Its sense of touch is imperfect too. The Franka Panda has no force sensor: it estimates contact force from its joint torques, and joint friction both resists small motions and corrupts that estimate.</p>
+        <p>We build on <a href="https://arxiv.org/abs/2408.04587">FORGE</a> (Noseworthy et al., RA-L 2025), which learns this search in simulation. NVIDIA open-sourced FORGE's simulation environment in Isaac Lab, but the release stops at simulation. The robot-side software, the friction model, the curriculum and the trained policies are ours.</p>
+      </div>
+      <figure>
+        <div class="media"><img src="../assets/franka/setup.jpg" alt="Franka Panda arm in the lab cell above the 3D-printed block" loading="lazy" width="1280" height="720"></div>
+        <figcaption>The Franka Panda in the lab. Each trial starts about 5 cm above the (wrong) hole estimate and runs for at most 10 s.</figcaption>
+      </figure>
+    </div>
+
+    <ol class="pipeline" aria-label="Pipeline">
+      <li class="ours">Friction measured on the robot</li><li class="arrow" aria-hidden="true">→</li>
+      <li class="ours">Friction model (lag + false force)</li><li class="arrow" aria-hidden="true">→</li>
+      <li>Isaac Lab FORGE environment</li><li class="arrow" aria-hidden="true">→</li>
+      <li class="ours">PPO + friction curriculum</li><li class="arrow" aria-hidden="true">→</li>
+      <li class="ours">Policy runner, 15 Hz</li><li class="arrow" aria-hidden="true">→</li>
+      <li class="ours">FrankaPy → Franka Panda</li>
+    </ol>
+    <p class="small muted"><span class="legend-inline"><i style="background:color-mix(in srgb,var(--ours) 30%,var(--surface));border:1px solid var(--ours)"></i>Built by our team</span> &nbsp; The policy sees the noisy hole estimate, the fingertip pose and velocity, the measured force and its previous action. It outputs a fingertip target (x, y, z, yaw) for a Cartesian impedance controller (565 N/m), which uses the same gains in simulation and on the robot.</p>
+  </section>
+
+  <!-- ===== 02 Gap ===== -->
+  <section class="section" id="gap">
+    <div class="section-head"><span class="idx">02</span><h2>The gap is friction</h2></div>
+    <div class="split flip">
+      <div class="prose">
+        <p>The simulated arm has no joint friction. It tracks its target almost exactly, and its force reading shows only real contact. To see what friction does to the real arm, we ran a <strong>friction walk</strong>: a seeded 3-minute sequence of holds, small steps and moves at 1–20 mm/s, streamed at 200 Hz, with nothing touching the arm.</p>
+        <ul class="list-clean">
+          <li>The hand sticks, slides, and <strong>lags its target by up to 12 mm</strong> in x.</li>
+          <li>The <strong>force reading changes</strong> even though nothing is touched.</li>
+          <li>Warm-up doesn't matter: runs from the session's first minute to 40 minutes in differ from their mean by at most 0.4 mm RMS.</li>
+        </ul>
+        <p>FORGE models friction as a dead zone that ignores commanded forces below a random threshold of up to 5 N. On our arm, it reproduced the hand's motion <em>worse than no friction model at all</em>, and it doesn't model the false force reading.</p>
+      </div>
+      <figure>
+        <div class="media">
+          <video data-loop muted playsinline preload="none" poster="../assets/franka/friction-lag.jpg" aria-label="Franka arm executing the friction walk">
+            <source src="../assets/franka/friction-lag.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption>The friction walk on the real arm: no contact, yet the hand sticks, lags and slips.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===== 03 Model ===== -->
+  <section class="section" id="model">
+    <div class="section-head"><span class="idx">03</span><h2>A friction model with two effects</h2></div>
+    <p class="prose">We model friction at the fingertip, where the policy acts and senses, so a few parameters can be fitted from a single walk. The model runs inside the simulator at every 120 Hz controller update.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Stick-slip lag</h3>
+        <p>The hand sticks until the controller's pull exceeds a friction limit, then slides against a constant friction force. Each limit depends on direction and comes from the steady-state lag, for example 565 N/m × 8.2 mm = 4.6 N in +x.</p>
+        <div class="eq">f<sub>fric</sub> = clip(h, −f<sup>+</sup>, f<sup>−</sup>), &nbsp;h = −(f<sub>ctrl</sub> + Λv/Δt)</div>
+        <p class="small">Limits ±x 4.6/1.9 N · ±y 1.5/2.0 N · ±z 2.0/1.0 N</p>
+      </div>
+      <div class="card">
+        <h3>False force reading</h3>
+        <p>The Franka estimates external force as measured minus modelled joint torque. Friction it doesn't model reads as contact: part of the pull holding the hand against friction shows up as a force pushing back.</p>
+        <div class="eq">f̂ = f<sub>contact</sub> + c − α · K(x<sub>target</sub> − x<sub>tip</sub>)</div>
+        <p class="small">Least-squares fit: α = 0.37 / 0.25 / 0.31 and c = −0.9 / −0.2 / −1.4 N in x / y / z</p>
+      </div>
+    </div>
+
+    <div class="chart-card figure" id="chart-friction">
+      <h3>Simulated vs. real fingertip path, on a walk held out from fitting</h3>
+      <p class="sub">RMS distance between the simulated and real fingertip paths (mm), lower is better</p>
+      <div class="legend">
+        <span><i class="sq" style="background:var(--neutral)"></i>No friction model</span>
+        <span><i class="sq" style="background:var(--theirs)"></i>FORGE's 5 N dead zone</span>
+        <span><i class="sq" style="background:var(--ours)"></i>Our friction model</span>
+      </div>
+      <div class="chart"></div>
+      <details class="data"><summary>Show data table</summary>
+        <table class="tbl"><thead><tr><th>Model</th><th>x</th><th>y</th><th>z</th></tr></thead><tbody>
+          <tr><td>No friction model</td><td>8.7</td><td>3.0</td><td>4.0</td></tr>
+          <tr><td>FORGE's 5 N dead zone</td><td>10.6</td><td>7.0</td><td>7.5</td></tr>
+          <tr><td>Our friction model</td><td>5.3</td><td>1.4</td><td>3.2</td></tr>
+        </tbody></table>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== 04 Training ===== -->
+  <section class="section" id="training">
+    <div class="section-head"><span class="idx">04</span><h2>Training with friction needed a curriculum</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>Policies trained with full friction from the first epoch collapsed. They learned to <strong>hover above the part and never touch it again</strong>.</p>
+        <p>So we phase friction in. We remove FORGE's dead zone, include the false force reading from the start, and scale the friction limits by 0 for the first 50 epochs. The limits then ramp linearly to full size at epoch 150 and stay there until epoch 300.</p>
+        <p>Each episode also draws the friction limits from ±50% around the fitted values, with α ~ U(0.2, 0.45) and c ~ U(−1.5, 0) N, so the policy can't rely on the exact fit. We trained with PPO (rl_games) on 128 parallel Isaac Lab environments, using several seeds per policy.</p>
+        <div class="callout">In simulation with our friction model, the policy trained with FORGE's dead zone loses <strong>10–19 points</strong> of success up to 7.5 mm. Ours loses nothing.</div>
+      </div>
+      <figure>
+        <div class="media">
+          <video data-loop muted playsinline preload="none" poster="../assets/franka/sim-compare.jpg" aria-label="Side-by-side simulation of the two policies">
+            <source src="../assets/franka/sim-compare.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption>Same friction, same 1.4 mm error. Left: the policy trained with FORGE's dead zone never gets in. Right: trained with our friction curriculum, it seats.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===== 05 Results ===== -->
+  <section class="section" id="results">
+    <div class="section-head"><span class="idx">05</span><h2>Results on the real robot</h2></div>
+    <p class="prose">We ran both policies on the same day without moving the block. Each policy got 360 autonomous trials, 60 per error band, and each band used the same 60 hole-estimate errors for both policies. Neither policy was fine-tuned on the robot.</p>
+
+    <div class="chart-card figure" id="chart-success">
+      <h3>Insertion success by hole-estimate error</h3>
+      <p class="sub">Solid: real robot (60 trials per band, shaded 95% Wilson interval). Dashed: the same policy in simulation with our friction model (1000 episodes per band).</p>
+      <div class="legend">
+        <span><i class="sw" style="border-color:var(--ours)"></i>Our friction model · robot</span>
+        <span><i class="sw dash" style="border-color:var(--ours)"></i>Our friction model · sim</span>
+        <span><i class="sw" style="border-color:var(--theirs)"></i>FORGE's dead zone · robot</span>
+        <span><i class="sw dash" style="border-color:var(--theirs)"></i>FORGE's dead zone · sim</span>
+      </div>
+      <div class="chart"></div>
+      <details class="data"><summary>Show data table</summary>
+        <table class="tbl"><thead><tr><th>Success (%)</th><th>0–1</th><th>1–2.5</th><th>2.5–5</th><th>5–7.5</th><th>7.5–10</th><th>10–15</th></tr></thead><tbody>
+          <tr><td>Our friction model, robot</td><td>85</td><td>85</td><td>87</td><td>77</td><td>50</td><td>27</td></tr>
+          <tr><td>Our friction model, sim</td><td>99.5</td><td>97.9</td><td>84.1</td><td>54.0</td><td>26.8</td><td>8.9</td></tr>
+          <tr><td>FORGE's dead zone, robot</td><td>55</td><td>67</td><td>63</td><td>53</td><td>38</td><td>27</td></tr>
+          <tr><td>FORGE's dead zone, sim</td><td>85.3</td><td>84.7</td><td>64.0</td><td>36.6</td><td>15.0</td><td>6.5</td></tr>
+        </tbody></table>
+      </details>
+    </div>
+
+    <div class="cards" style="margin-top:20px">
+      <div class="card"><h3>+30, +18, +24, +24 points</h3><p>The policy trained with our friction model leads in the four smallest bands, up to 7.5 mm. In the two largest bands, the two policies are within noise.</p></div>
+      <div class="card"><h3>A smaller sim-to-real drop</h3><p>Under 3 mm of horizontal error, ours succeeds in 89% of trials (97% in sim), 8 points short of simulation. With FORGE's dead zone, it's 62% (83% in sim), 21 points short.</p></div>
+      <div class="card"><h3>Horizontal error is what matters</h3><p>Vertical error resolves itself on contact, but horizontal error must be found by searching the surface. Success tracks horizontal error (r = −0.56) and barely depends on vertical error (r = −0.15).</p></div>
+    </div>
+
+    <div class="gallery figure">
+      <figure>
+        <div class="media">
+          <video data-loop muted playsinline preload="none" poster="../assets/franka/search-force.jpg" aria-label="Real-robot search with fingertip path and force plot">
+            <source src="../assets/franka/search-force.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption><strong>Success.</strong> The estimate is 4.4 mm off. The peg touches down, feels across with force pulsing around the 7.5 N limit, and seats after 7.9 s.</figcaption>
+      </figure>
+      <figure>
+        <div class="media">
+          <video data-loop muted playsinline preload="none" poster="../assets/franka/failure.jpg" aria-label="Real-robot failure case">
+            <source src="../assets/franka/failure.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption><strong>Failure.</strong> When the estimate is 9.3 mm off, the policy searches the top of the block and runs out of time.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===== 06 Matching the paper ===== -->
+  <section class="section" id="setup">
+    <div class="section-head"><span class="idx">06</span><h2>Matching the paper's training setup</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>The released environment differs from the FORGE paper in two ways that matter. We fixed both:</p>
+        <ul class="list-clean">
+          <li><strong>Estimate noise 2.5&times; too small.</strong> Training noise on the hole estimate was &sigma; = 1 mm, where the paper uses 2.5 mm. This sets how far from the estimate the policy learns to search.</li>
+          <li><strong>Velocity observations were pure noise.</strong> They were a fresh noise sample divided by the timestep and said nothing about how the arm moves. We use finite differences of noisy positions, as the paper does.</li>
+        </ul>
+      </div>
+      <div class="prose">
+        <p>We also evaluate the way the paper does. Errors are drawn uniformly within a band of 3D error magnitude, in a random direction, and we add bands up to 15 mm to find where the policy breaks down. Policies train for 300 epochs instead of the released 200.</p>
+        <div class="callout">With FORGE's own friction model in simulation, the rebuilt policy seats <strong>99%, 98% and 89%</strong> of pegs in the 0&ndash;1, 1&ndash;2.5 and 2.5&ndash;5 mm bands (1000 episodes per band, mean of three seeds).</div>
+      </div>
+    </div>
+    <figure class="figure">
+      <div class="media">
+        <video data-loop muted playsinline preload="none" poster="../assets/franka/sim-bands.jpg" aria-label="Simulated insertion episodes in three error bands">
+          <source src="../assets/franka/sim-bands.mp4" type="video/mp4">
+        </video>
+      </div>
+      <figcaption>Simulated episodes in Isaac Lab, one per error band.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===== 07 Limitations ===== -->
+  <section class="section" id="limitations">
+    <div class="section-head"><span class="idx">07</span><h2>What didn't work, and limitations</h2></div>
+    <div class="cards">
+      <div class="card"><h3>Small errors still fail</h3><p>Our policy fails 19 of the 170 trials with under 3 mm of horizontal error (11%), against 3% in simulation.</p></div>
+      <div class="card"><h3>Unexplained start-pose tilt</h3><p>Before each trial, the gripper settles 0.1–4.2° from vertical. That puts the fingertip a median 4.4 mm from the commanded start, toward the robot in 75% of trials. The simulator has no such offset.</p></div>
+      <div class="card"><h3>Easier hole, one seed</h3><p>Our 3D-printed 9 mm hole gives twice the clearance of FORGE's machined 8.5 mm hole, so absolute success rates are optimistic. We deployed one trained seed of each policy.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== 08 Video + team ===== -->
+  <section class="section" id="video">
+    <div class="section-head"><span class="idx">08</span><h2>Full video</h2></div>
+    <div class="media">
+      <button class="yt" type="button" data-yt="YsfrQIZas3w" aria-label="Play project video on YouTube" style="background-image:url(../assets/franka/search-force.jpg)">
+        <span class="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="yt-label">Force-guided peg insertion, sim to real<small>2:09 · plays from YouTube</small></span>
+      </button>
+    </div>
+
+    <h3 style="margin-top:40px">Team Bravo</h3>
+    <ul class="team">
+      <li>Cameron Davis</li><li>Kaushal Jadhav</li><li>Lukas Hann</li><li>Shubham Vetal</li>
+    </ul>
+    <p class="small muted" style="margin-top:20px">Built on FORGE (M. Noseworthy et al., “FORGE: Force-guided exploration for robust contact-rich manipulation under uncertainty,” IEEE RA-L 2025), NVIDIA Isaac Lab, rl_games and FrankaPy.</p>
+
+    <nav class="next" aria-label="More">
+      <a href="../index.html#projects">← All projects</a>
+      <a href="diffusion-planner.html">Learned trajectory selection →</a>
+    </nav>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Kaushal Jadhav</span>
+    <span><a href="https://github.com/kaushaljadhav512">GitHub</a> · <a href="https://www.linkedin.com/in/kaushal-jdv">LinkedIn</a> · <a href="mailto:ksjadhav@andrew.cmu.edu">Email</a></span>
+  </div>
+</footer>
+
+<script src="../js/site.js"></script>
+<script src="../js/charts-core.js"></script>
+<script src="../js/franka-charts.js"></script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Humanoid Stair Climbing with Reinforcement Learning · Kaushal Jadhav</title>
+<meta name="description" content="One mode-conditioned PPO policy that climbs up, backs down and stands on command, for a Unitree G1 humanoid: 6/6 real-robot trials on a practice stair, and 66° stairs in simulation with feet alone.">
+<meta property="og:title" content="Humanoid Stair Climbing with Reinforcement Learning">
+<meta property="og:description" content="A mode-conditioned PPO policy for the Unitree G1: climb up, back down, stand. 6/6 real-robot trials.">
+<meta property="og:image" content="https://kaushaljadhav512.github.io/assets/g1/real-ascent.jpg">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html">Kaushal Jadhav</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html#projects" aria-current="page">Projects</a>
+      <a href="../index.html#experience">Experience</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle theme"></button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== Hero ===== -->
+  <section class="project-hero">
+    <p class="crumb"><a href="../index.html#projects">← All projects</a></p>
+    <p class="wip-badge">Work in progress · last updated Dec 2026</p>
+    <h1>Humanoid Stair Climbing with Reinforcement Learning</h1>
+    <p class="lede">Our MRSD capstone with FieldAI: a Unitree G1 humanoid that climbs a steep ship stair, does a job at the top and comes back down. It's a work in progress, and I'll add updates to this page as the project moves.</p>
+    <div class="meta">
+      <span><b>MRSD capstone</b>, sponsored by FieldAI</span>
+      <span>Team Gait Keepers</span>
+      <span>Carnegie Mellon</span>
+      <span>Unitree G1</span>
+      <span>Sep 2026 – present</span>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="#progress">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h4l3 8 4-16 3 8h2"/></svg>Where it stands</a>
+      <a class="btn" href="#updates">Updates</a>
+    </div>
+    <ul class="tags" aria-label="Topics">
+      <li>Humanoid locomotion</li><li>Reinforcement learning (PPO)</li><li>Sim-to-real</li><li>Curriculum learning</li>
+      <li>IsaacGym</li><li>Isaac Sim</li><li>MuJoCo</li><li>Unitree G1</li>
+    </ul>
+    <figure>
+      <div class="media"><video data-loop muted playsinline preload="metadata" poster="../assets/g1/real-ascent.jpg" aria-label="Unitree G1 climbing a practice stair"><source src="../assets/g1/real-ascent.mp4" type="video/mp4"></video></div>
+      <figcaption>Latest milestone: the real G1 climbing the practice stair with my stair policy. The gantry overhead is a safety catch.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===== Goal ===== -->
+  <section class="section" id="goal">
+    <div class="section-head"><h2>The goal</h2></div>
+    <div class="split">
+      <figure style="margin:0">
+        <div class="media light"><video data-loop muted playsinline preload="metadata" poster="../assets/g1/task-animation.jpg" aria-label="Animation of the demo task: a humanoid approaches a ship stair, grabs the rails, climbs to the platform, uses an impact driver, climbs back down and returns to its start"><source src="../assets/g1/task-animation.mp4" type="video/mp4"></video></div>
+        <figcaption>The final demo, step by step.</figcaption>
+      </figure>
+      <div class="prose">
+        <p>Industrial plants are built for people, and many reach their work platforms by a <strong>ship stair</strong>: steep, narrow treads at 66–70°, closer to a ladder than a staircase. Humanoids still struggle on stairs like these. FieldAI's capstone brief asks a Unitree G1 to climb one and do a hand-tool job at the top:</p>
+        <ol class="reqs">
+          <li><strong>Approach the stairs</strong> from anywhere within 5 m.</li>
+          <li><strong>Grab the rails</strong> for safety and stability.</li>
+          <li><strong>Climb to the platform</strong> at the top of a 48-inch Equipto ship stair.</li>
+          <li><strong>Actuate the impact driver</strong> it carries, with the tip within 10 cm of a target.</li>
+          <li><strong>Climb back down.</strong></li>
+          <li><strong>Return to the start.</strong></li>
+        </ol>
+        <p>All of it autonomously, in under 4 minutes, with the robot on a fall-arrest gantry.</p>
+      </div>
+    </div>
+    <div class="split" style="margin-top:40px">
+      <div class="prose">
+        <div class="callout" style="margin-top:0"><strong>My part.</strong> I train the robot's locomotion policies: the walking policy and the stair-climbing policy, including their environments, rewards, curriculum and evaluation in three simulators. Teammates built the C++ runner that executes policies on the G1, and the rest of the stack is shared across the team.</div>
+      </div>
+      <figure style="margin:0;max-width:360px">
+        <div class="media"><img src="../assets/g1/team.jpg" alt="The five members of Team Gait Keepers on an ice rink" loading="lazy" width="1280" height="960"></div>
+        <figcaption><strong>Team Gait Keepers</strong> (MRSD Team C): Ashutosh Kumar, Shubham Vetal, Kaushal Jadhav, Lukas Hann and Vamsi Grandhi.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===== Progress ===== -->
+  <section class="section" id="progress">
+    <div class="section-head"><h2>Where it stands</h2></div>
+    <ol class="milestones">
+      <li class="done"><span class="st">Done</span><div><h3>Walking policy on the real G1</h3><p>A lower-body walking policy I trained, tested on hardware on Dec 4, 2026. <a href="#u-walk">Update 1</a></p></div></li>
+      <li class="done"><span class="st">Done</span><div><h3>Climb up and back down a practice stair, on the real G1</h3><p>One policy for ascent, backward descent and standing. 6 of 6 real-robot trials succeeded. <a href="#u-stairs">Update 2</a></p></div></li>
+      <li class="active"><span class="st">In progress</span><div><h3>Steeper stairs, toward the 66–70° ship stair</h3><p>In simulation, feet alone: 56/64 climbs at 66°, but only 14/64 at 70°. <a href="#u-steep">Update 3</a></p></div></li>
+      <li><span class="st">Next</span><div><h3>Hands on the rails</h3><p>Free the arms so the policy climbs the full ship stair gripping the handrails, as the demo requires.</p></div></li>
+      <li><span class="st">Later</span><div><h3>The full demo</h3><p>Approach from up to 5 m away, carry and use the impact driver on the platform, come back down, all autonomously in under 4 minutes.</p></div></li>
+    </ol>
+  </section>
+
+  <!-- ===== Updates ===== -->
+  <section class="section" id="updates">
+    <div class="section-head"><h2>Updates</h2></div>
+    <p class="prose muted">Newest first.</p>
+
+    <!-- Update 3 -->
+    <article class="update" id="u-steep">
+      <header class="update-head"><span class="update-n">Update 3</span><span class="update-date">Dec 2026 · in progress</span></header>
+      <h3 class="update-title">Steeper stairs in simulation, feet only</h3>
+      <p class="prose">To learn how much the arms will need to do, I'm pushing the same policy toward the ship stair's pitch with its feet alone. A 24-level curriculum runs from a 2 cm step to the ship stair, with 20 seeded variants per level. A robot moves up a level when it reaches the platform and down when it never passes tread 2.</p>
+
+      <div class="chart-card figure" id="chart-pitch">
+        <h3>Feet-only climb success by stair pitch</h3>
+        <p class="sub">64 simulated robots per level. Levels 15–19 (between 38° and 63.9°) also reached 64/64 and aren't plotted.</p>
+        <div class="chart"></div>
+        <details class="data"><summary>Show data table</summary>
+          <table class="tbl"><thead><tr><th>Level</th><th>Pitch</th><th>Reached the platform</th></tr></thead><tbody>
+            <tr><td>L3</td><td>14.9°</td><td>58/64</td></tr>
+            <tr><td>L11, L15–L20</td><td>38°–63.9°</td><td>64/64</td></tr>
+            <tr><td>L21</td><td>65.1°</td><td>62/64</td></tr>
+            <tr><td>L22 (ship stair, shallowest)</td><td>66.25°</td><td>56/64</td></tr>
+            <tr><td>L23 (ship stair, steepest)</td><td>70°</td><td>14/64</td></tr>
+          </tbody></table>
+        </details>
+      </div>
+
+      <h4 class="sub-h">How training got there</h4>
+      <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <figure class="card" style="padding:0;overflow:hidden">
+        <div class="media" style="border:0;border-radius:0;box-shadow:none"><video data-loop muted playsinline preload="none" poster="../assets/g1/sim-job8_pre_posture_lunge.jpg" aria-label="Simulated robot lunging"><source src="../assets/g1/sim-job8_pre_posture_lunge.mp4" type="video/mp4"></video></div>
+        <figcaption style="padding:12px 14px 14px;margin:0"><strong>Lunge.</strong> Robots reached treads 2–3, then leaned back and lunged. Fixed with torso-tilt and pelvis-height terms.</figcaption>
+      </figure>
+      <figure class="card" style="padding:0;overflow:hidden">
+        <div class="media" style="border:0;border-radius:0;box-shadow:none"><video data-loop muted playsinline preload="none" poster="../assets/g1/sim-job14_splits_level0.jpg" aria-label="Simulated robot doing the splits"><source src="../assets/g1/sim-job14_splits_level0.mp4" type="video/mp4"></video></div>
+        <figcaption style="padding:12px 14px 14px;margin:0"><strong>Splits.</strong> Posture held, but the gait did the splits and fell at tread 1. The fix was in the gait, not the upright bonus.</figcaption>
+      </figure>
+      <figure class="card" style="padding:0;overflow:hidden">
+        <div class="media" style="border:0;border-radius:0;box-shadow:none"><video data-loop muted playsinline preload="none" poster="../assets/g1/sim-job23_fast_climb_52deg.jpg" aria-label="Simulated robot climbing a 52 degree stair"><source src="../assets/g1/sim-job23_fast_climb_52deg.mp4" type="video/mp4"></video></div>
+        <figcaption style="padding:12px 14px 14px;margin:0"><strong>First climbs, 52°.</strong> Warm-started from a walking policy, the curriculum finally rose. Climbs were fast and lunging, so progress was capped.</figcaption>
+      </figure>
+      <figure class="card" style="padding:0;overflow:hidden">
+        <div class="media" style="border:0;border-radius:0;box-shadow:none"><video data-loop muted playsinline preload="none" poster="../assets/g1/sim-job36_66deg_climb.jpg" aria-label="Simulated robot climbing a 66 degree stair"><source src="../assets/g1/sim-job36_66deg_climb.mp4" type="video/mp4"></video></div>
+        <figcaption style="padding:12px 14px 14px;margin:0"><strong>66°.</strong> The first policy to climb the ship-stair geometry: 56/64 at 66.25°.</figcaption>
+      </figure>
+      </div>
+      <div class="callout"><strong>What this tells us.</strong> At the steepest levels, most failures are a knee or foot crossing the tread's side edge by 0–3 cm. I kept that rule strict, because the real stair's side rails must not be touched. Feet alone fall short at 70°, which supports the plan to put the hands on the rails next.</div>
+    </article>
+
+    <!-- Update 2 -->
+    <article class="update" id="u-stairs">
+      <header class="update-head"><span class="update-n">Update 2</span><span class="update-date">Dec 2026</span></header>
+      <h3 class="update-title">Climbing up and backing down a practice stair, on the real G1</h3>
+      <div class="stats" style="margin:18px 0 28px">
+        <div class="stat"><div class="num">6/6</div><div class="lbl">Real-robot trials of forward ascent and backward descent</div></div>
+        <div class="stat"><div class="num">64/64</div><div class="lbl">Simulated climbs and descents per side, with the stair pose off by up to 2 cm, 2° and 60 ms</div></div>
+        <div class="stat"><div class="num">3</div><div class="lbl">Simulators in one evaluation pipeline: IsaacGym, Isaac Sim and MuJoCo</div></div>
+      </div>
+
+      <div class="split">
+        <div class="prose">
+          <h4 class="sub-h" style="margin-top:0">One policy, three modes</h4>
+          <p>The policy gets a <strong>mode</strong> input: +1 climb up, −1 climb down backwards, 0 stand. The robot faces up the stair in every mode, so the mode is the only thing telling it which way to go. Descending backwards keeps the feet on the treads the way a person comes down a ladder.</p>
+          <p>The stair enters as a 28-value encoding: every surface (floor, each tread, the platform) as a position and depth relative to the robot, plus the stair's direction and side edges. Proprioception comes with a 5-step history. The policy drives the 15 lower-body joints (12 leg, 3 waist); the arms hold a neutral pose for now.</p>
+          <p>When a robot reaches its goal, the mode switches to stand. A <em>missed-switch</em> test checks that it doesn't keep walking: 0 of 64 robots ran past the platform's far edge.</p>
+        </div>
+        <div class="cards" style="margin-top:0">
+          <div class="card"><h3>Rewards that climb</h3><p>Early runs learned to park at the first riser or lunge and fall. A one-time reward for each stage reached (floor, treads 1–4, platform), paid only when upright, plus progress capped at 1 tread/s, made climbing pay more than stalling.</p></div>
+          <div class="card"><h3>Posture and symmetry</h3><p>Torso-tilt and leg-geometry terms stopped leaning back and splayed knees. Left-right mirror augmentation came with a fix: the library mirrored history time-major while storing it term-major, which scrambled every input and collapsed training within ~20 iterations.</p></div>
+        </div>
+      </div>
+
+      <h4 class="sub-h">On the robot</h4>
+      <div class="gallery figure">
+        <figure>
+          <div class="media"><video data-loop muted playsinline preload="none" poster="../assets/g1/real-descent.jpg" aria-label="G1 backing down the practice stair"><source src="../assets/g1/real-descent.mp4" type="video/mp4"></video></div>
+          <figcaption><strong>Backward descent.</strong> Facing the stair, the robot steps down behind itself to the floor.</figcaption>
+        </figure>
+        <figure>
+          <div class="media"><video data-loop muted playsinline preload="none" poster="../assets/g1/real-descent-2.jpg" aria-label="Another backward descent"><source src="../assets/g1/real-descent-2.mp4" type="video/mp4"></video></div>
+          <figcaption><strong>Backward descent</strong>, another trial. The forward ascent is the video at the top of the page.</figcaption>
+        </figure>
+      </div>
+
+      <h4 class="sub-h">Robust to localization error</h4>
+      <div class="split">
+        <div class="prose">
+          <p>On hardware, the stair's pose comes from localization, which is never exact. The deployed policy was fine-tuned with the stair seen through a noisy estimate. Each episode, the pose is off by up to <strong>±2 cm and ±2°</strong> and arrives <strong>0–60 ms late</strong>, plus jitter at every step. It kept full success in simulation on both sides of the practice block (4 in and 6 in risers).</p>
+        </div>
+        <div class="chart-card" style="margin-top:0">
+          <h3>Deployed policy, simulated evaluation</h3>
+          <p class="sub">Robots reaching the goal, out of 64 per test (Isaac Sim)</p>
+          <table class="tbl">
+            <thead><tr><th>Test</th><th>4 in side</th><th>6 in side</th></tr></thead>
+            <tbody>
+              <tr><td>Climb up</td><td>64/64</td><td>64/64</td></tr>
+              <tr><td>Back down</td><td>64/64</td><td>64/64</td></tr>
+              <tr><td>Stop at the top (missed switch)</td><td>64/64</td><td>64/64</td></tr>
+              <tr><td>Ran past the platform's far edge</td><td>0/64</td><td>0/64</td></tr>
+            </tbody>
+          </table>
+          <p class="note">The same policy reached the goal in 16/16 runs for every test in MuJoCo.</p>
+        </div>
+      </div>
+
+      <h4 class="sub-h">Checked in three simulators before hardware</h4>
+      <div class="split">
+        <div class="prose">
+          <p>The simulator is a run-time setting, so the same policy and tests run in <strong>IsaacGym</strong> (training), <strong>Isaac Sim</strong> and standard <strong>MuJoCo</strong>. MuJoCo is the last check before hardware, because it's the simulator the team's C++ runner uses.</p>
+          <p>This caught a sim-to-sim instability before it reached the robot. The box-foot model had <strong>no joint armature</strong> in MuJoCo, so the simulation went unstable and reset the robot every few steps. Adding armature and friction per joint, as both Isaac simulators already apply, fixed it. So did replacing heightfield stairs, whose risers came out sloped, with exact box geometry.</p>
+        </div>
+        <div class="stack">
+          <figure>
+            <div class="media"><video data-loop muted playsinline preload="none" poster="../assets/g1/sim-practice-ascent.jpg" aria-label="Simulated G1 climbing the practice stair"><source src="../assets/g1/sim-practice-ascent.mp4" type="video/mp4"></video></div>
+            <figcaption>The practice-stair climb in simulation.</figcaption>
+          </figure>
+          <figure>
+            <div class="media"><video data-loop muted playsinline preload="none" poster="../assets/g1/sim-mujoco-updown.jpg" aria-label="Deployed policy climbing up and backing down in MuJoCo"><source src="../assets/g1/sim-mujoco-updown.mp4" type="video/mp4"></video></div>
+            <figcaption>In MuJoCo: up (left) and back down (right).</figcaption>
+          </figure>
+        </div>
+      </div>
+    </article>
+
+    <!-- Update 1 -->
+    <article class="update" id="u-walk">
+      <header class="update-head"><span class="update-n">Update 1</span><span class="update-date">Dec 4, 2026</span></header>
+      <h3 class="update-title">A walking policy on the real G1</h3>
+      <div class="split">
+        <div class="prose">
+          <p>The first hardware milestone was walking. I trained a lower-body walking policy with the holosoma framework and my own reward changes, and tested it on the real G1.</p>
+          <p>Walking is also the starting point for the stairs: stair training warm-starts from a walking policy, which is what finally got the stair curriculum moving (Update 3).</p>
+        </div>
+        <figure class="portrait">
+          <div class="media"><video data-loop muted playsinline preload="none" poster="../assets/g1/real-walk.jpg" aria-label="G1 walking with a lower-body policy"><source src="../assets/g1/real-walk.mp4" type="video/mp4"></video></div>
+          <figcaption>My walking policy on the real G1, Dec 4, 2026.</figcaption>
+        </figure>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===== Next ===== -->
+  <section class="section" id="next">
+    <div class="section-head"><h2>Coming next</h2></div>
+    <p class="prose">Next, the policy gets its arms back: climbing the full ship stair with its hands on the handrails. I'll post it here as Update 4.</p>
+
+    <nav class="next" aria-label="More">
+      <a href="../index.html#projects">← All projects</a>
+      <a href="franka-peg-insertion.html">Sim-to-real peg insertion →</a>
+    </nav>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Kaushal Jadhav</span>
+    <span><a href="https://github.com/kaushaljadhav512">GitHub</a> · <a href="https://www.linkedin.com/in/kaushal-jdv">LinkedIn</a> · <a href="mailto:ksjadhav@andrew.cmu.edu">Email</a></span>
+  </div>
+</footer>
+
+<script src="../js/site.js"></script>
+<script src="../js/charts-core.js"></script>
+<script src="../js/g1-charts.js"></script>
+</body>
+</html>

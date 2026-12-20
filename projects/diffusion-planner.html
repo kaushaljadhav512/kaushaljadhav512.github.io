@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learned Trajectory Selection for Diffusion-Based Driving · Kaushal Jadhav</title>
+<meta name="description" content="A 1.58M-parameter transformer verifier that picks among 16 Diffusion Planner samples in 4.3 ms, 7× faster than rule-based selection, evaluated closed-loop on nuPlan Test14-hard.">
+<meta property="og:title" content="Learned Trajectory Selection for Diffusion-Based Driving">
+<meta property="og:description" content="A learned verifier picks among 16 diffusion-sampled driving plans in 4.3 ms. Closed-loop nuPlan Test14-hard, 3 seeds.">
+<meta property="og:image" content="https://kaushaljadhav512.github.io/assets/diffusion/left-turn.jpg">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html">Kaushal Jadhav</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html#projects" aria-current="page">Projects</a>
+      <a href="../index.html#experience">Experience</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle theme"></button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== Hero ===== -->
+  <section class="project-hero">
+    <p class="crumb"><a href="../index.html#projects">← All projects</a></p>
+    <h1>Learned Trajectory Selection for Diffusion-Based Driving</h1>
+    <p class="lede">A diffusion planner can propose many driving plans at once, but the car can follow only one. I trained a small transformer that scores all 16 candidates in one batched pass. It chooses in 4.3 ms instead of 30.6 ms for rule-based selection, and it improves the planner's closed-loop score on nuPlan's hardest benchmark.</p>
+    <div class="meta">
+      <span>11-785 Introduction to Deep Learning, Carnegie Mellon</span>
+      <span>Instructor: Prof. Bhiksha Raj</span>
+      <span>Oct – Dec 2026</span>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="#video">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Watch the video</a>
+      <a class="btn" href="../assets/diffusion/report.pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Report (PDF)</a>
+      <a class="btn" href="https://github.com/kaushaljadhav512/diffusion-planner-scorer">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.6 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+    </div>
+    <ul class="tags" aria-label="Topics">
+      <li>Autonomous driving</li><li>Motion planning</li><li>Diffusion models</li><li>Transformers</li>
+      <li>Learned verifiers</li><li>nuPlan closed-loop</li><li>PyTorch</li><li>CUDA graphs</li>
+    </ul>
+    <figure>
+      <div class="media light">
+        <video data-loop muted playsinline preload="metadata" poster="../assets/diffusion/left-turn.jpg" aria-label="Three runs of the same left turn with three selectors">
+          <source src="../assets/diffusion/left-turn.mp4" type="video/mp4">
+        </video>
+      </div>
+      <figcaption>The same unprotected left turn three times, with reactive traffic. Blue lines are the 16 sampled plans (darker means a higher score), and pink is the plan the car executes. Diffusion Planner's own plan and the rule-based selector both turn into a merging car. The learned verifier takes the turn without contact. This scene was picked to show a win.</figcaption>
+    </figure>
+
+    <div class="stats">
+      <div class="stat"><div class="num">7.2×</div><div class="lbl">Faster selection than the rule-based scorer: 4.27 ms vs 30.6 ms per step, with 16 candidates</div></div>
+      <div class="stat"><div class="num">+1.1 <small>CLS</small></div><div class="lbl">Closed-loop score over the planner alone, in both non-reactive and reactive traffic</div></div>
+      <div class="stat"><div class="num">76.26 <small>vs 75.90</small></div><div class="lbl">Matches rule-based selection in non-reactive traffic, within seed variation</div></div>
+      <div class="stat"><div class="num">59,760</div><div class="lbl">Labeled planning steps (956,160 candidate plans) from 1,992 nuPlan scenarios</div></div>
+    </div>
+  </section>
+
+  <!-- ===== 01 Problem ===== -->
+  <section class="section" id="problem">
+    <div class="section-head"><span class="idx">01</span><h2>Many plans, one car</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p><a href="https://github.com/ZhengYinan-AIR/Diffusion-Planner">Diffusion Planner</a> (Zheng et al., ICLR 2025) generates driving plans by denoising random noise. Different noise draws give different candidates: faster or slower, tighter or wider turns. The car can follow only one, and it replans every 0.1 s.</p>
+        <p>The strongest nuPlan systems choose with hand-written rules. They simulate each candidate against the map and forecast traffic, then score it for collisions and progress. This works, but it's slow, because every candidate is simulated separately. It also checks only what its designers anticipated.</p>
+        <p>I kept Diffusion Planner frozen and asked three questions, each judged by nuPlan's closed-loop score (CLS, 0–100) over three seeds:</p>
+        <ol class="list-clean">
+          <li>Does choosing among 16 samples beat the planner's own plan?</li>
+          <li>Can a learned selector match the rules in a fraction of the time?</li>
+          <li>Does it get better with more candidates?</li>
+        </ol>
+      </div>
+      <figure>
+        <div class="paper-fig"><img src="../assets/diffusion/speed-choice.png" alt="Planned speed over time in a left turn and a pedestrian crossing, for the rule-based and learned selectors" loading="lazy" width="1342" height="466"></div>
+        <figcaption>Planned speed in two reactive drives. The grey band spans the 16 candidates, and each line is the plan a selector chose. The learned verifier picks slower, more cautious plans and avoids both crashes. These scenes were picked to show wins.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===== 02 Rules baseline ===== -->
+  <section class="section" id="baseline">
+    <div class="section-head"><span class="idx">02</span><h2>First, a strong rule-based selector</h2></div>
+    <div class="cards">
+      <div class="card"><h3>Reproduced the planner</h3><p>Over three seeds, the released checkpoint scored 75.16 (non-reactive) and 68.73 (reactive) on the 272 Test14-hard scenarios, against 75.99 and 69.22 published. That checkpoint has no refinement module, so it's the baseline without selection.</p></div>
+      <div class="card"><h3>More diverse samples</h3><p>At the default noise of 0.5, the 16 samples were nearly identical, with endpoints spread only 0.49 m, and selection gained just 0.12 points. At noise 1.5, the spread grew to 1.83 m. The best of the 16 also moved closer to the human driver's path.</p></div>
+      <div class="card"><h3>Added a speed-limit term</h3><p>PDM-Closed's scorer has no speed-limit term, although CLS rewards speed-limit compliance. Adding it (PDM+SL) raised screening CLS from 77.87 to 78.52. This became my rule-based baseline and my source of training labels.</p></div>
+    </div>
+    <div class="callout">Best-of-16 with PDM+SL raised full-benchmark CLS from 75.16 to 75.90 (non-reactive) and from 68.73 to 71.95 (reactive). In reactive traffic, part of that gain comes from the higher sampling noise alone.</div>
+  </section>
+
+  <!-- ===== 03 Labels ===== -->
+  <section class="section" id="labels">
+    <div class="section-head"><span class="idx">03</span><h2>59,760 labeled planning steps</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>I drove 1,992 nuPlan training scenarios from Pittsburgh and Las Vegas with PDM+SL and saved 30 planning steps from each. At every step, I kept the scene and all 16 candidate plans.</p>
+        <p>Each candidate was tracked with an LQR controller and a kinematic bicycle model for four seconds. It was then labeled on seven metrics: at-fault collision, drivable area, driving direction, progress, time-to-collision (TTC), speed limit and comfort. Labels also record the time steps at which a collision or TTC violation occurs. Generating them took 2 h 34 min on one RTX 5080.</p>
+      </div>
+      <div class="prose">
+        <div class="callout"><strong>Which forecast should label the data?</strong> Recorded futures of other agents seem like the obvious choice, but each logged driver was reacting to the human, not to the candidate being scored. Under reactive scoring across 526 decisions, the plan chosen with constant-velocity forecasts tied for best 93.7% of the time, against 83.8% with recorded futures. I labeled with constant-velocity forecasts.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 04 Verifier ===== -->
+  <section class="section" id="verifier">
+    <div class="section-head"><span class="idx">04</span><h2>The learned verifier</h2></div>
+    <p class="prose">Each plan becomes 41 time-step tokens, covering the current pose and the next 4 s at 10 Hz. They attend to each other and to the frozen encoder's scene memory, which the sampler has already computed. The 16 plans are folded into the batch, so all of them are scored in one pass by a 1.58M-parameter network.</p>
+    <figure class="figure">
+      <div class="paper-fig"><img src="../assets/diffusion/architecture.png" alt="Architecture: scene and candidates feed the frozen Diffusion Planner encoder; a 2-layer transformer decoder over 41 time-step tokens per plan cross-attends to the scene and outputs per-step logits that combine into a score" loading="lazy" width="1584" height="792"></div>
+      <figcaption>The learned verifier at one planning step. Dashed arrows are training-only losses.</figcaption>
+    </figure>
+    <div class="cards pairs" style="margin-top:20px">
+      <div class="card"><h3>Score the worst moment</h3><p>A plan fails if it collides at even one of its 41 time steps. A smooth maximum (τ = 0.2) follows the worst step while still passing gradient to all of them. At τ = 1, many safe steps added up to a false failure, and closed-loop CLS dropped 3.7 points.</p></div>
+      <div class="card"><h3>Per-step lane geometry</h3><p>The scene encoder summarizes each lane as one token, so it can't tell whether a path is just inside or just outside a lane edge. Adding 14 lane values per step, such as the signed distance of each car corner, fixed that. Without them, drivable-area ranking fell to chance (0.509).</p></div>
+      <div class="card"><h3>Cap the progress reward</h3><p>The first verifier trailed the rules by 2.92 CLS, 2.45 of it from collisions. It rated colliding plans almost as safe as clear ones, so progress decided its picks. Capping progress at the distance the car covers in 4 s at its current speed lets safety decide. That raised CLS from 75.60 to 76.84.</p></div>
+      <div class="card"><h3>Tell it <em>when</em>, not just whether</h3><p>Supervising collision and TTC at every time step, with a ranking loss across the 16 candidates, taught the verifier where along a plan a conflict happens. Collision pair accuracy rose from 0.690 to 0.804.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== 05 Results ===== -->
+  <section class="section" id="results">
+    <div class="section-head"><span class="idx">05</span><h2>Closed-loop results on Test14-hard</h2></div>
+    <p class="prose">All 272 scenarios were simulated closed-loop over three seeds, so every choice becomes the car's next action and changes what it sees next. All selectors pick from the same 16 samples (noise 1.5). Vanilla is the released planner's own plan at its default noise.</p>
+
+    <div class="chart-card figure">
+      <h3>Closed-loop score by selector</h3>
+      <p class="sub">Mean ± standard deviation over three seeds, 272 scenarios. Hover a row for its sub-metrics.</p>
+      <div class="two-up">
+        <div id="chart-nr"><p class="sub" style="margin:4px 0 0"><b>Non-reactive traffic</b></p><div class="chart"></div></div>
+        <div id="chart-r"><p class="sub" style="margin:4px 0 0"><b>Reactive traffic</b></p><div class="chart"></div></div>
+      </div>
+      <details class="data"><summary>Show data table</summary>
+        <table class="tbl"><thead><tr><th>Selector</th><th>CLS</th><th>Collision</th><th>TTC</th><th>Route prog.</th><th>Select (ms)</th></tr></thead><tbody>
+          <tr><td colspan="6" style="text-align:left;color:var(--ink-2)">Non-reactive</td></tr>
+          <tr><td>Vanilla planner</td><td>75.16 ± 0.26</td><td>87.2</td><td>77.5</td><td>89.7</td><td>–</td></tr>
+          <tr><td>PDM+SL (rules)</td><td>75.90 ± 0.20</td><td>87.0</td><td>77.9</td><td>91.3</td><td>30.6</td></tr>
+          <tr><td>Learned verifier</td><td>76.26 ± 0.53</td><td>88.2</td><td>78.7</td><td>88.4</td><td>4.27</td></tr>
+          <tr><td colspan="6" style="text-align:left;color:var(--ink-2)">Reactive</td></tr>
+          <tr><td>Vanilla planner</td><td>68.73 ± 0.11</td><td>86.7</td><td>79.8</td><td>76.7</td><td>–</td></tr>
+          <tr><td>PDM+SL (rules)</td><td>71.95 ± 0.53</td><td>87.0</td><td>80.4</td><td>80.5</td><td>30.6</td></tr>
+          <tr><td>Learned verifier</td><td>69.82 ± 0.91</td><td>87.2</td><td>80.4</td><td>76.3</td><td>4.27</td></tr>
+        </tbody></table>
+      </details>
+    </div>
+
+    <div class="cards" style="margin-top:20px">
+      <div class="card"><h3>Non-reactive: top score</h3><p>The learned verifier scored highest, 1.10 points above the planner alone, and tied the rules (+0.36 is within seed variation). It had fewer collisions and TTC violations but drove a little less far, which is the trade the progress cap is meant to make.</p></div>
+      <div class="card"><h3>Reactive: rules still lead</h3><p>The verifier still beat the planner alone by 1.09 points but finished 2.13 behind PDM+SL, mainly on route progress. One likely cause: it was trained on states from PDM+SL driving in log-replay traffic, while at test time its own choices decide the states it visits.</p></div>
+    </div>
+
+    <figure class="figure">
+      <div class="paper-fig"><img src="../assets/diffusion/ped-timelapse.png" alt="Pedestrian crossing at four moments: the rule-based selector drives onto the crosswalk and hits a pedestrian; the learned verifier shortens its plans and stops" loading="lazy" width="1201" height="610"></div>
+      <figcaption>A reactive pedestrian crossing at four moments. Pedestrians are orange, and pink is the chosen plan. PDM+SL drives onto the crosswalk and hits a pedestrian at 8.3 s (final score 0). The learned verifier shortens its plans and stops (final score 89). This scene was picked to show a win.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===== 06 Speed ===== -->
+  <section class="section" id="speed">
+    <div class="section-head"><span class="idx">06</span><h2>Making selection fast</h2></div>
+    <div class="split">
+      <div class="prose">
+        <p>The first timed version took 7.7 ms per selection with 16 candidates. Three changes brought that to 4.27 ms:</p>
+        <ul class="list-clean">
+          <li><strong>Reuse the sampler's scene encoding</strong> instead of encoding the scene again (−32%).</li>
+          <li><strong>Prune lane polygons</strong> that can't affect any candidate's lane features (−61% with 64 candidates).</li>
+          <li><strong>Replay the network as a CUDA graph</strong>, which cut the network itself from 1.00 to 0.44 ms.</li>
+        </ul>
+        <p>Every speed-up had to leave the verifier's choices unchanged. On all 100 screening scenarios, the per-scenario scores matched the original in both traffic settings. One idea, computing route progress on the GPU, was slower and was dropped.</p>
+        <p>The full planning step at K = 16 fell from 98.8 ms to 70.2 ms, well inside the 100 ms replanning interval.</p>
+      </div>
+      <div class="chart-card" id="chart-speed">
+        <h3>Selection time per planning step</h3>
+        <p class="sub">Median, one RTX 5080 worker, ten non-reactive scenarios</p>
+        <div class="legend">
+          <span><i class="sq" style="background:var(--theirs)"></i>PDM+SL (rules)</span>
+          <span><i class="sq" style="background:var(--ours)"></i>Learned verifier</span>
+        </div>
+        <div class="chart"></div>
+        <p class="note">The rules simulate every candidate, so their cost grows with K. The verifier scores all candidates in one batch.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 07 Didn't work ===== -->
+  <section class="section" id="limitations">
+    <div class="section-head"><span class="idx">07</span><h2>What didn't work</h2></div>
+    <div class="chart-card" id="chart-k">
+      <h3>More candidates helped the rules, not the verifier</h3>
+      <p class="sub">Non-reactive screening set (100 scenarios), mean and ± 1 s.d. over three seeds</p>
+      <div class="chart"></div>
+      <details class="data"><summary>Show data table</summary>
+        <table class="tbl"><thead><tr><th>K</th><th>First sample</th><th>PDM+SL</th><th>Learned verifier</th></tr></thead><tbody>
+          <tr><td>4</td><td>74.95 ± 1.09</td><td>77.09 ± 0.30</td><td>77.90 ± 1.08</td></tr>
+          <tr><td>8</td><td>75.18 ± 0.81</td><td>77.60 ± 0.76</td><td>77.17 ± 1.85</td></tr>
+          <tr><td>16</td><td>75.13 ± 0.68</td><td>78.52 ± 0.51</td><td>77.45 ± 1.96</td></tr>
+          <tr><td>32</td><td>74.89 ± 0.91</td><td>79.14 ± 0.67</td><td>76.61 ± 2.29</td></tr>
+          <tr><td>64</td><td>75.32 ± 1.67</td><td>79.35 ± 0.09</td><td>76.97 ± 1.03</td></tr>
+        </tbody></table>
+      </details>
+    </div>
+    <div class="cards pairs" style="margin-top:20px">
+      <div class="card"><h3>Imprecise scores don't scale</h3><p>The rules turned extra candidates into fewer collisions. The verifier did best with four. With imprecise scores, more candidates give it more chances to pick a plan whose errors happen to favor it.</p></div>
+      <div class="card"><h3>A pedestrian it could see</h3><p>In one crossing, the pedestrian was in the input on all 59 steps before contact. Still, an early verifier scored the colliding and safe plans 0.96 vs 0.97, so progress decided. This motivated the per-step collision labels.</p></div>
+      <div class="card"><h3>A pedestrian it couldn't see</h3><p>In another crossing, the pedestrian ranked 11th to 13th among nearby pedestrians, but the planner's input keeps only the nearest 10. A selector that reuses the planner's encoder inherits that limit.</p></div>
+      <div class="card"><h3>Offline ranking misleads</h3><p>The model with the best offline regret (0.0182) scored 75.47 in closed loop, against 79.64 for the final model in the same seed. I selected models by closed-loop CLS, not by offline metrics.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== 08 Demos + video ===== -->
+  <section class="section" id="demos">
+    <div class="section-head"><span class="idx">08</span><h2>More closed-loop runs</h2></div>
+    <p class="prose small muted">Each clip runs the same Test14-hard scenario three times (seed 0): Diffusion Planner's own plan, rule-based PDM+SL and the learned verifier, all choosing among the same 16 samples. These are hand-picked scenarios where the verifier beats vanilla in all three seeds. Across the whole benchmark, PDM+SL still leads in reactive traffic.</p>
+    <div class="gallery figure">
+      <figure>
+        <div class="media light"><video data-loop muted playsinline preload="none" poster="../assets/diffusion/crossing.jpg" aria-label="Crossing traffic scenario"><source src="../assets/diffusion/crossing.mp4" type="video/mp4"></video></div>
+        <figcaption><strong>Crossing traffic</strong> (non-reactive). Vanilla and PDM+SL creep into the turn and are hit from the side by a car crossing at 13.5 m/s. The verifier commits earlier and clears the crossing.</figcaption>
+      </figure>
+      <figure>
+        <div class="media light"><video data-loop muted playsinline preload="none" poster="../assets/diffusion/pedestrian.jpg" aria-label="Pedestrian crossing scenario"><source src="../assets/diffusion/pedestrian.mp4" type="video/mp4"></video></div>
+        <figcaption><strong>Pedestrian crossing</strong> (reactive). PDM+SL hits a crossing pedestrian, and vanilla passes 0.15 m from one. The verifier stops and waits.</figcaption>
+      </figure>
+      <figure>
+        <div class="media light"><video data-loop muted playsinline preload="none" poster="../assets/diffusion/lane-follow.jpg" aria-label="Dense lane following scenario"><source src="../assets/diffusion/lane-follow.mp4" type="video/mp4"></video></div>
+        <figcaption><strong>Dense lane following</strong> (non-reactive). Vanilla slows while straddling two lanes and is struck by a car coming up beside it. PDM+SL and the verifier stay in lane.</figcaption>
+      </figure>
+      <figure>
+        <div class="media light"><video data-loop muted playsinline preload="none" poster="../assets/diffusion/left-turn.jpg" aria-label="Unprotected left turn scenario"><source src="../assets/diffusion/left-turn.mp4" type="video/mp4"></video></div>
+        <figcaption><strong>Unprotected left turn</strong> (reactive). Vanilla and PDM+SL turn at 6–7 m/s into a car merging ahead. The verifier takes the turn without contact.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="video">
+    <div class="section-head"><span class="idx">09</span><h2>Project video</h2></div>
+    <div class="media">
+      <button class="yt" type="button" data-yt="JLSqw9N6-KQ" aria-label="Play project video on YouTube" style="background-image:url(../assets/diffusion/crossing.jpg)">
+        <span class="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="yt-label">Learning to Pick the Plan<small>Plays from YouTube</small></span>
+      </button>
+    </div>
+
+    <p class="small muted" style="margin-top:40px">Built on Diffusion Planner (Y. Zheng et al., “Diffusion-based planning for autonomous driving with flexible guidance,” ICLR 2025), the nuPlan benchmark and PDM-Closed (D. Dauner et al., CoRL 2023). Report: “Learning to Pick the Plan: A Learned Trajectory Scorer for Diffusion Planner.”</p>
+
+    <nav class="next" aria-label="More">
+      <a href="franka-peg-insertion.html">← Sim-to-real peg insertion</a>
+      <a href="../assets/diffusion/report.pdf">Read the full report →</a>
+    </nav>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Kaushal Jadhav</span>
+    <span><a href="https://github.com/kaushaljadhav512">GitHub</a> · <a href="https://www.linkedin.com/in/kaushal-jdv">LinkedIn</a> · <a href="mailto:ksjadhav@andrew.cmu.edu">Email</a></span>
+  </div>
+</footer>
+
+<script src="../js/site.js"></script>
+<script src="../js/charts-core.js"></script>
+<script src="../js/diffusion-charts.js"></script>
+</body>
+</html>
